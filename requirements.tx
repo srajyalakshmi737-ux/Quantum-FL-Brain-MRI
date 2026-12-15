@@ -1,0 +1,7 @@
+
+streamlit
+torch
+torchvision
+pennylane==0.45.1
+Pillow
+numpy

@@ -103,12 +103,8 @@ def load_model():
         def forward(self, images):
 
             features = self.backbone(images)
-
             quantum_inputs = self.projection(features)
-
-            quantum_features = self.quantum_layer(
-                quantum_inputs
-            )
+            quantum_features = self.quantum_layer(quantum_inputs)
 
             return self.classifier(quantum_features)
 
@@ -131,7 +127,6 @@ def load_model():
     )
 
     model.load_state_dict(state_dict)
-
     model.eval()
 
     return model
@@ -177,31 +172,27 @@ with left:
 
     if uploaded_file:
 
-        image = Image.open(uploaded_file).convert("RGB")
+        try:
+            image = Image.open(uploaded_file).convert("RGB")
 
-        st.image(
-            image,
-            caption="Uploaded Brain MRI",
-            use_container_width=True
-        )
+            st.image(
+                image,
+                caption="Uploaded Brain MRI",
+                use_container_width=True
+            )
 
-        if st.button(
-            "🔍 Analyse MRI Image",
-            use_container_width=True
-        ):
-
-            try:
+            if st.button(
+                "🔍 Analyse MRI Image",
+                use_container_width=True
+            ):
 
                 with st.spinner("Analysing MRI image..."):
 
                     model = load_model()
-
                     tensor = transform(image).unsqueeze(0)
 
                     with torch.inference_mode():
-
                         logits = model(tensor)
-
                         probabilities = F.softmax(
                             logits,
                             dim=1
@@ -213,13 +204,8 @@ with left:
                         "Pituitary"
                     ]
 
-                    index = int(
-                        probabilities.argmax().item()
-                    )
-
-                    confidence = float(
-                        probabilities[index].item()
-                    )
+                    index = int(probabilities.argmax().item())
+                    confidence = float(probabilities[index].item())
 
                     st.session_state["result"] = {
                         "name": names[index],
@@ -227,11 +213,8 @@ with left:
                         "probabilities": probabilities.tolist()
                     }
 
-            except Exception as error:
-
-                st.error(
-                    f"Prediction failed: {error}"
-                )
+        except Exception as error:
+            st.error(f"Prediction failed: {error}")
 
 
 with right:
@@ -242,14 +225,14 @@ with right:
 
         result = st.session_state["result"]
 
-        # Main predicted class
+        # Highlight the single predicted class
         st.markdown(
             f"""
             <div style="
                 background: linear-gradient(135deg, #123c55, #17243a);
-                padding: 25px;
-                border-radius: 15px;
-                border: 1px solid #38bdf8;
+                padding: 28px;
+                border-radius: 16px;
+                border: 2px solid #38bdf8;
                 text-align: center;
                 margin-bottom: 20px;
             ">
@@ -260,29 +243,27 @@ with right:
                 ">
                     FINAL PREDICTED CLASS
                 </p>
-
                 <h1 style="
                     color: white;
-                    font-size: 34px;
-                    margin: 5px;
+                    font-size: 36px;
+                    margin: 8px;
                 ">
                     {result['name']}
                 </h1>
-
                 <p style="
                     font-size: 21px;
                     color: white;
                     margin-top: 12px;
                 ">
-                    Confidence: {result['confidence']*100:.2f}%
+                    Model Confidence: {result['confidence']*100:.2f}%
                 </p>
             </div>
             """,
             unsafe_allow_html=True
         )
 
-        # Class-wise probabilities
-        st.markdown("### Class-wise Probability Distribution")
+        # Probability distribution
+        st.markdown("### Class-wise Probabilities")
 
         names = [
             "Meningioma",
@@ -294,31 +275,25 @@ with right:
             names,
             result["probabilities"]
         ):
-
             st.write(
                 f"**{name}** — {probability*100:.2f}%"
             )
-
             st.progress(probability)
 
-        # Uncertainty information
+        # Confidence interpretation
         if result["confidence"] < 0.50:
-
             st.warning(
-                "Low model confidence: the predicted class "
-                "has limited separation from the other classes. "
-                "This result requires further review."
-            )
-
-        elif result["confidence"] < 0.75:
-
-            st.info(
-                "Moderate model confidence. "
+                "Low confidence: the model is not clearly "
+                "separating the three classes for this image. "
                 "Further review is recommended."
             )
 
-        else:
+        elif result["confidence"] < 0.75:
+            st.info(
+                "Moderate confidence. Further review is recommended."
+            )
 
+        else:
             st.success(
                 "The model assigns a higher probability "
                 "to the predicted class."

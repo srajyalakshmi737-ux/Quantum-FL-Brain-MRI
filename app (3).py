@@ -68,11 +68,23 @@ def load_model():
             return self.classifier(quantum_features)
 
     model = HybridModel()
+
+    model_path = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)),
+        "hybrid_federated_model.pth"
+    )
+
+    if not os.path.exists(model_path):
+        raise FileNotFoundError(
+            f"Model file not found: {model_path}"
+        )
+
     model.load_state_dict(torch.load(
-        "/content/drive/MyDrive/Quantum_FL_Research/hybrid_federated_model.pth",
+        model_path,
         map_location="cpu",
         weights_only=True
     ))
+
     model.eval()
     return model
 
@@ -93,6 +105,7 @@ left, right = st.columns([1, 1])
 
 with left:
     st.subheader("MRI Image Upload")
+
     uploaded_file = st.file_uploader(
         "Upload a brain MRI image",
         type=["jpg", "jpeg", "png"]
@@ -100,7 +113,11 @@ with left:
 
     if uploaded_file:
         image = Image.open(uploaded_file).convert("RGB")
-        st.image(image, caption="Uploaded MRI Image", use_container_width=True)
+        st.image(
+            image,
+            caption="Uploaded MRI Image",
+            use_container_width=True
+        )
 
         if st.button("Analyse MRI Image"):
             try:
@@ -131,9 +148,13 @@ with right:
         result = st.session_state["result"]
 
         st.success(f"Predicted class: {result['name']}")
-        st.metric("Model confidence", f"{result['confidence']*100:.2f}%")
+        st.metric(
+            "Model confidence",
+            f"{result['confidence']*100:.2f}%"
+        )
 
         st.write("Class-wise probabilities")
+
         for name, probability in zip(
             ["Meningioma", "Glioma", "Pituitary"],
             result["probabilities"]
@@ -146,10 +167,20 @@ with right:
             "Predictions must not be used for clinical decisions."
         )
     else:
-        st.info("Upload an MRI image and select Analyse MRI Image.")
+        st.info(
+            "Upload an MRI image and select Analyse MRI Image."
+        )
 
 st.divider()
+
 st.caption(
     "Research prototype | EfficientNet-B0 + 4-qubit variational quantum circuit "
     "| Five simulated federated clients"
 )
+
+
+   
+           
+   
+   
+               
